@@ -1,1 +1,503 @@
-<!-- 睡眠チェックアプリ -->
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#315f91">
+<title>睡眠セルフチェック</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  background:#f3f6fa;
+  color:#263238;
+}
+header{
+  background:#315f91;
+  color:white;
+  padding:24px 16px;
+  text-align:center;
+}
+header h1{margin:0;font-size:25px}
+header p{margin:7px 0 0;font-size:14px}
+
+.container{
+  max-width:650px;
+  margin:auto;
+  padding:16px;
+}
+.card{
+  background:white;
+  border-radius:16px;
+  padding:18px;
+  margin-bottom:15px;
+  box-shadow:0 2px 10px rgba(0,0,0,.07);
+}
+h2{
+  font-size:18px;
+  margin:0 0 15px;
+}
+label{
+  display:block;
+  font-weight:600;
+  margin-top:13px;
+  margin-bottom:6px;
+}
+input,select{
+  width:100%;
+  padding:12px;
+  font-size:16px;
+  border:1px solid #ccd5df;
+  border-radius:10px;
+  background:white;
+}
+button{
+  width:100%;
+  padding:14px;
+  border:0;
+  border-radius:12px;
+  font-size:17px;
+  font-weight:bold;
+  margin-top:15px;
+  cursor:pointer;
+}
+.primary{
+  background:#315f91;
+  color:white;
+}
+.secondary{
+  background:#e9eef5;
+  color:#263238;
+}
+.danger{
+  background:#fbe9e9;
+  color:#b42318;
+}
+.result{
+  text-align:center;
+}
+.big{
+  font-size:34px;
+  font-weight:bold;
+  margin:8px;
+}
+.good{color:#16834a}
+.warn{color:#d88700}
+.alert{color:#d32f2f}
+
+.status{
+  padding:12px;
+  border-radius:10px;
+  font-weight:bold;
+  margin-top:12px;
+}
+.status-good{background:#e8f5e9;color:#176b3a}
+.status-warn{background:#fff5d9;color:#956000}
+.status-alert{background:#fde8e7;color:#b42318}
+
+.bar-wrap{
+  height:18px;
+  background:#e6ebf1;
+  border-radius:10px;
+  overflow:hidden;
+  margin-top:8px;
+}
+.bar{
+  height:100%;
+  background:#315f91;
+  width:0%;
+  transition:.3s;
+}
+.history{
+  border-bottom:1px solid #eee;
+  padding:11px 0;
+  font-size:14px;
+}
+.small{
+  font-size:12px;
+  color:#667085;
+  line-height:1.6;
+}
+.hidden{display:none}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>🌙 睡眠セルフチェック</h1>
+<p>毎日の睡眠を見える化しよう</p>
+</header>
+
+<div class="container">
+
+<div class="card">
+<h2>🎯 目標睡眠時間</h2>
+
+<label>1日の目標睡眠時間</label>
+<select id="target">
+<option value="6">6時間</option>
+<option value="6.5">6時間30分</option>
+<option value="7" selected>7時間</option>
+<option value="7.5">7時間30分</option>
+<option value="8">8時間</option>
+<option value="8.5">8時間30分</option>
+<option value="9">9時間</option>
+</select>
+</div>
+
+<div class="card">
+<h2>🛏 今日の睡眠</h2>
+
+<label>日付</label>
+<input type="date" id="date">
+
+<label>就寝時刻</label>
+<input type="time" id="bed">
+
+<label>起床時刻</label>
+<input type="time" id="wake">
+
+<label>夜中に起きた回数</label>
+<select id="awaken">
+<option value="0">0回</option>
+<option value="1">1回</option>
+<option value="2">2回</option>
+<option value="3">3回</option>
+<option value="4">4回以上</option>
+</select>
+
+<label>熟睡できましたか？</label>
+<select id="deep">
+<option value="5">とてもよく眠れた</option>
+<option value="4">よく眠れた</option>
+<option value="3" selected>普通</option>
+<option value="2">あまり眠れなかった</option>
+<option value="1">ほとんど眠れなかった</option>
+</select>
+
+<label>朝の目覚めは？</label>
+<select id="morning">
+<option value="5">とてもスッキリ</option>
+<option value="4">スッキリ</option>
+<option value="3" selected>普通</option>
+<option value="2">少しつらい</option>
+<option value="1">とてもつらい</option>
+</select>
+
+<label>日中の眠気は？</label>
+<select id="sleepy">
+<option value="5">全くない</option>
+<option value="4">ほとんどない</option>
+<option value="3" selected>少しある</option>
+<option value="2">強い</option>
+<option value="1">非常に強い</option>
+</select>
+
+<label>疲労感は？</label>
+<select id="fatigue">
+<option value="5">全くない</option>
+<option value="4">ほとんどない</option>
+<option value="3" selected>少しある</option>
+<option value="2">強い</option>
+<option value="1">非常に強い</option>
+</select>
+
+<button class="primary" onclick="saveSleep()">睡眠をチェックする</button>
+</div>
+
+<div class="card result hidden" id="resultCard">
+<h2>今日の結果</h2>
+
+<div>睡眠時間</div>
+<div class="big" id="sleepTime">--</div>
+
+<div>睡眠の質</div>
+<div class="big" id="quality">--</div>
+
+<div class="bar-wrap">
+<div class="bar" id="qualityBar"></div>
+</div>
+
+<div id="todayStatus" class="status"></div>
+</div>
+
+<div class="card">
+<h2>💤 直近7日間の睡眠負債</h2>
+
+<div class="big" id="debt">0時間</div>
+
+<div id="debtStatus" class="status status-good">
+まだ睡眠負債はありません
+</div>
+
+<p class="small">
+睡眠負債は、設定した目標睡眠時間と実際の睡眠時間との差を直近7日間で合計したセルフチェック用の目安です。
+</p>
+</div>
+
+<div class="card">
+<h2>📊 直近7日間</h2>
+<div id="chart"></div>
+</div>
+
+<div class="card">
+<h2>🗓 睡眠記録</h2>
+<div id="history">まだ記録がありません。</div>
+</div>
+
+<div class="card">
+<h2>⚙️ データ管理</h2>
+<button class="secondary" onclick="deleteLatest()">最新の記録を削除</button>
+<button class="danger" onclick="resetAll()">すべての記録を初期化</button>
+
+<p class="small">
+氏名・社員番号・メールアドレス等の入力は不要です。
+睡眠記録はこの端末のブラウザ内に保存されます。
+ブラウザのデータ削除や端末変更等により記録が消える場合があります。
+</p>
+</div>
+
+<div class="card">
+<p class="small">
+※このアプリは健康管理のためのセルフチェックツールです。
+医療上の診断を行うものではありません。
+強い眠気や体調不良が続く場合は、必要に応じて医療機関等へご相談ください。
+</p>
+</div>
+
+</div>
+
+<script>
+
+let records = JSON.parse(localStorage.getItem("sleepRecords") || "[]");
+
+const today = new Date();
+document.getElementById("date").value =
+ today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
+
+document.getElementById("target").value =
+ localStorage.getItem("sleepTarget") || "7";
+
+document.getElementById("target").addEventListener("change",function(){
+ localStorage.setItem("sleepTarget",this.value);
+ updateAll();
+});
+
+function calcHours(bed,wake){
+ if(!bed || !wake) return 0;
+
+ let [bh,bm]=bed.split(":").map(Number);
+ let [wh,wm]=wake.split(":").map(Number);
+
+ let b=bh*60+bm;
+ let w=wh*60+wm;
+
+ if(w<=b) w+=1440;
+
+ return (w-b)/60;
+}
+
+function saveSleep(){
+
+ let date=document.getElementById("date").value;
+ let bed=document.getElementById("bed").value;
+ let wake=document.getElementById("wake").value;
+
+ if(!date || !bed || !wake){
+   alert("日付・就寝時刻・起床時刻を入力してください。");
+   return;
+ }
+
+ let hours=calcHours(bed,wake);
+
+ if(hours<=0 || hours>18){
+   alert("就寝時刻と起床時刻を確認してください。");
+   return;
+ }
+
+ let awaken=Number(document.getElementById("awaken").value);
+ let deep=Number(document.getElementById("deep").value);
+ let morning=Number(document.getElementById("morning").value);
+ let sleepy=Number(document.getElementById("sleepy").value);
+ let fatigue=Number(document.getElementById("fatigue").value);
+ let target=Number(document.getElementById("target").value);
+
+ let subjective=((deep+morning+sleepy+fatigue)/20)*60;
+ let durationScore=Math.min(hours/target,1)*30;
+ let awakenScore=Math.max(0,10-awaken*2.5);
+
+ let quality=Math.round(subjective+durationScore+awakenScore);
+ quality=Math.min(100,Math.max(0,quality));
+
+ let record={
+   date,bed,wake,hours,quality,target
+ };
+
+ records=records.filter(r=>r.date!==date);
+ records.push(record);
+ records.sort((a,b)=>a.date.localeCompare(b.date));
+
+ localStorage.setItem("sleepRecords",JSON.stringify(records));
+
+ showResult(record);
+ updateAll();
+}
+
+function showResult(r){
+
+ document.getElementById("resultCard").classList.remove("hidden");
+
+ document.getElementById("sleepTime").textContent=formatHours(r.hours);
+ document.getElementById("quality").textContent=r.quality+"点";
+ document.getElementById("qualityBar").style.width=r.quality+"%";
+
+ let status=document.getElementById("todayStatus");
+
+ if(r.quality>=80){
+   status.className="status status-good";
+   status.textContent="🟢 良好　よい睡眠状態です";
+ }else if(r.quality>=60){
+   status.className="status status-warn";
+   status.textContent="🟡 注意　睡眠を少し見直してみましょう";
+ }else{
+   status.className="status status-alert";
+   status.textContent="🔴 要注意　睡眠不足や疲労に注意しましょう";
+ }
+}
+
+function formatHours(h){
+
+ let hours=Math.floor(h);
+ let minutes=Math.round((h-hours)*60);
+
+ if(minutes===60){
+   hours++;
+   minutes=0;
+ }
+
+ return hours+"時間"+(minutes?minutes+"分":"");
+}
+
+function last7(){
+
+ return [...records]
+   .sort((a,b)=>b.date.localeCompare(a.date))
+   .slice(0,7)
+   .reverse();
+}
+
+function updateDebt(){
+
+ let seven=last7();
+ let debt=0;
+
+ seven.forEach(r=>{
+   debt+=Math.max(0,r.target-r.hours);
+ });
+
+ document.getElementById("debt").textContent=formatHours(debt);
+
+ let s=document.getElementById("debtStatus");
+
+ if(debt<1){
+   s.className="status status-good";
+   s.textContent="🟢 良好　睡眠負債は少ない状態です";
+ }else if(debt<3){
+   s.className="status status-warn";
+   s.textContent="🟡 注意　睡眠不足が少し蓄積しています";
+ }else if(debt<5){
+   s.className="status status-warn";
+   s.textContent="🟠 警戒　睡眠不足が蓄積しています";
+ }else{
+   s.className="status status-alert";
+   s.textContent="🔴 要注意　睡眠不足が大きく蓄積しています";
+ }
+}
+
+function updateHistory(){
+
+ let h=document.getElementById("history");
+
+ if(records.length===0){
+   h.innerHTML="まだ記録がありません。";
+   return;
+ }
+
+ h.innerHTML=[...records]
+ .sort((a,b)=>b.date.localeCompare(a.date))
+ .map(r=>
+   `<div class="history">
+   <strong>${r.date}</strong><br>
+   睡眠 ${formatHours(r.hours)} ／ 質 ${r.quality}点
+   </div>`
+ ).join("");
+}
+
+function updateChart(){
+
+ let seven=last7();
+ let c=document.getElementById("chart");
+
+ if(seven.length===0){
+   c.innerHTML='<span class="small">記録するとグラフが表示されます。</span>';
+   return;
+ }
+
+ c.innerHTML=seven.map(r=>{
+
+   let width=Math.min((r.hours/10)*100,100);
+
+   return `
+   <div style="margin:12px 0">
+   <div class="small">${r.date.slice(5)}　
+   ${formatHours(r.hours)} ／ 質 ${r.quality}点</div>
+   <div class="bar-wrap">
+   <div class="bar" style="width:${width}%"></div>
+   </div>
+   </div>`;
+ }).join("");
+}
+
+function deleteLatest(){
+
+ if(records.length===0){
+   alert("削除する記録がありません。");
+   return;
+ }
+
+ if(!confirm("最新の睡眠記録を削除しますか？")) return;
+
+ records.sort((a,b)=>a.date.localeCompare(b.date));
+ records.pop();
+
+ localStorage.setItem("sleepRecords",JSON.stringify(records));
+ updateAll();
+}
+
+function resetAll(){
+
+ if(!confirm("すべての睡眠記録を削除します。よろしいですか？")) return;
+
+ records=[];
+ localStorage.removeItem("sleepRecords");
+
+ document.getElementById("resultCard").classList.add("hidden");
+
+ updateAll();
+}
+
+function updateAll(){
+ updateDebt();
+ updateHistory();
+ updateChart();
+}
+
+updateAll();
+
+</script>
+
+</body>
+</html>
