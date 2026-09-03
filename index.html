@@ -83,10 +83,6 @@ button{
   font-weight:bold;
   margin:8px;
 }
-.good{color:#16834a}
-.warn{color:#d88700}
-.alert{color:#d32f2f}
-
 .status{
   padding:12px;
   border-radius:10px;
@@ -120,6 +116,12 @@ button{
   color:#667085;
   line-height:1.6;
 }
+.total-box{
+  background:#eef4fb;
+  border-radius:12px;
+  padding:14px;
+  margin-top:14px;
+}
 .hidden{display:none}
 </style>
 </head>
@@ -134,21 +136,6 @@ button{
 <div class="container">
 
 <div class="card">
-<h2>🎯 目標睡眠時間</h2>
-
-<label>1日の目標睡眠時間</label>
-<select id="target">
-<option value="6">6時間</option>
-<option value="6.5">6時間30分</option>
-<option value="7" selected>7時間</option>
-<option value="7.5">7時間30分</option>
-<option value="8">8時間</option>
-<option value="8.5">8時間30分</option>
-<option value="9">9時間</option>
-</select>
-</div>
-
-<div class="card">
 <h2>🛏 今日の睡眠</h2>
 
 <label>日付</label>
@@ -159,6 +146,19 @@ button{
 
 <label>起床時刻</label>
 <input type="time" id="wake">
+
+<label>昼寝時間</label>
+<select id="nap">
+<option value="0">なし</option>
+<option value="0.25">15分</option>
+<option value="0.5">30分</option>
+<option value="0.75">45分</option>
+<option value="1">1時間</option>
+<option value="1.5">1時間30分</option>
+<option value="2">2時間</option>
+<option value="2.5">2時間30分</option>
+<option value="3">3時間</option>
+</select>
 
 <label>夜中に起きた回数</label>
 <select id="awaken">
@@ -204,6 +204,16 @@ button{
 <option value="2">強い</option>
 <option value="1">非常に強い</option>
 </select>
+</div>
+
+<div class="card">
+<h2>🚃 次の勤務</h2>
+
+<label>次勤務日</label>
+<input type="date" id="nextWorkDate">
+
+<label>出勤時間</label>
+<input type="time" id="workTime">
 
 <button class="primary" onclick="saveSleep()">睡眠をチェックする</button>
 </div>
@@ -211,8 +221,16 @@ button{
 <div class="card result hidden" id="resultCard">
 <h2>今日の結果</h2>
 
-<div>睡眠時間</div>
+<div class="total-box">
+<div>夜間睡眠</div>
+<div class="big" id="nightSleep">--</div>
+
+<div>＋ 昼寝</div>
+<div class="big" id="napTime">--</div>
+
+<div><strong>合計睡眠時間</strong></div>
 <div class="big" id="sleepTime">--</div>
+</div>
 
 <div>睡眠の質</div>
 <div class="big" id="quality">--</div>
@@ -222,19 +240,22 @@ button{
 </div>
 
 <div id="todayStatus" class="status"></div>
+
+<div id="workInfo" class="status status-good"></div>
 </div>
 
 <div class="card">
-<h2>💤 直近7日間の睡眠負債</h2>
+<h2>💤 直近7日間の睡眠不足</h2>
 
 <div class="big" id="debt">0時間</div>
 
 <div id="debtStatus" class="status status-good">
-まだ睡眠負債はありません
+まだ睡眠不足はありません
 </div>
 
 <p class="small">
-睡眠負債は、設定した目標睡眠時間と実際の睡眠時間との差を直近7日間で合計したセルフチェック用の目安です。
+成人では6時間以上を目安として必要な睡眠時間を確保することが推奨されています。
+このアプリでは、6時間を下回った分を直近7日間で合計し、セルフチェック用の目安として表示します。
 </p>
 </div>
 
@@ -264,6 +285,7 @@ button{
 <p class="small">
 ※このアプリは健康管理のためのセルフチェックツールです。
 医療上の診断を行うものではありません。
+睡眠時間には個人差があります。
 強い眠気や体調不良が続く場合は、必要に応じて医療機関等へご相談ください。
 </p>
 </div>
@@ -277,14 +299,6 @@ let records = JSON.parse(localStorage.getItem("sleepRecords") || "[]");
 const today = new Date();
 document.getElementById("date").value =
  today.getFullYear()+"-"+String(today.getMonth()+1).padStart(2,"0")+"-"+String(today.getDate()).padStart(2,"0");
-
-document.getElementById("target").value =
- localStorage.getItem("sleepTarget") || "7";
-
-document.getElementById("target").addEventListener("change",function(){
- localStorage.setItem("sleepTarget",this.value);
- updateAll();
-});
 
 function calcHours(bed,wake){
  if(!bed || !wake) return 0;
@@ -311,29 +325,44 @@ function saveSleep(){
    return;
  }
 
- let hours=calcHours(bed,wake);
+ let nightHours=calcHours(bed,wake);
 
- if(hours<=0 || hours>18){
+ if(nightHours<=0 || nightHours>18){
    alert("就寝時刻と起床時刻を確認してください。");
    return;
  }
+
+ let nap=Number(document.getElementById("nap").value);
+ let totalHours=nightHours+nap;
 
  let awaken=Number(document.getElementById("awaken").value);
  let deep=Number(document.getElementById("deep").value);
  let morning=Number(document.getElementById("morning").value);
  let sleepy=Number(document.getElementById("sleepy").value);
  let fatigue=Number(document.getElementById("fatigue").value);
- let target=Number(document.getElementById("target").value);
+
+ let nextWorkDate=document.getElementById("nextWorkDate").value;
+ let workTime=document.getElementById("workTime").value;
 
  let subjective=((deep+morning+sleepy+fatigue)/20)*60;
- let durationScore=Math.min(hours/target,1)*30;
+
+ // 睡眠時間の評価は6時間以上で満点
+ let durationScore=Math.min(totalHours/6,1)*30;
  let awakenScore=Math.max(0,10-awaken*2.5);
 
  let quality=Math.round(subjective+durationScore+awakenScore);
  quality=Math.min(100,Math.max(0,quality));
 
  let record={
-   date,bed,wake,hours,quality,target
+   date,
+   bed,
+   wake,
+   hours:nightHours,
+   nap,
+   totalHours,
+   quality,
+   nextWorkDate,
+   workTime
  };
 
  records=records.filter(r=>r.date!==date);
@@ -350,33 +379,47 @@ function showResult(r){
 
  document.getElementById("resultCard").classList.remove("hidden");
 
- document.getElementById("sleepTime").textContent=formatHours(r.hours);
+ let nap=r.nap || 0;
+ let total=(r.totalHours!==undefined) ? r.totalHours : r.hours+nap;
+
+ document.getElementById("nightSleep").textContent=formatHours(r.hours);
+ document.getElementById("napTime").textContent=formatHours(nap);
+ document.getElementById("sleepTime").textContent=formatHours(total);
+
  document.getElementById("quality").textContent=r.quality+"点";
  document.getElementById("qualityBar").style.width=r.quality+"%";
 
  let status=document.getElementById("todayStatus");
 
- if(r.quality>=80){
+ if(total>=6 && r.quality>=80){
    status.className="status status-good";
-   status.textContent="🟢 良好　よい睡眠状態です";
- }else if(r.quality>=60){
+   status.textContent="🟢 良好　6時間以上の睡眠を確保できています";
+ }else if(total>=6){
    status.className="status status-warn";
-   status.textContent="🟡 注意　睡眠を少し見直してみましょう";
+   status.textContent="🟡 睡眠時間は6時間以上です。睡眠の質も確認しましょう";
  }else{
    status.className="status status-alert";
-   status.textContent="🔴 要注意　睡眠不足や疲労に注意しましょう";
+   status.textContent="🔴 睡眠時間が6時間未満です。睡眠時間の確保を意識しましょう";
+ }
+
+ let work=document.getElementById("workInfo");
+
+ if(r.nextWorkDate || r.workTime){
+   work.className="status status-good";
+   work.textContent=
+     "🚃 次の勤務："+(r.nextWorkDate || "未入力")+
+     "　出勤 "+(r.workTime || "未入力");
+ }else{
+   work.className="status status-warn";
+   work.textContent="次勤務日・出勤時間は未入力です";
  }
 }
 
 function formatHours(h){
 
- let hours=Math.floor(h);
- let minutes=Math.round((h-hours)*60);
-
- if(minutes===60){
-   hours++;
-   minutes=0;
- }
+ let totalMinutes=Math.round((Number(h)||0)*60);
+ let hours=Math.floor(totalMinutes/60);
+ let minutes=totalMinutes%60;
 
  return hours+"時間"+(minutes?minutes+"分":"");
 }
@@ -389,13 +432,18 @@ function last7(){
    .reverse();
 }
 
+function getTotalHours(r){
+ if(r.totalHours!==undefined) return Number(r.totalHours);
+ return Number(r.hours||0)+Number(r.nap||0);
+}
+
 function updateDebt(){
 
  let seven=last7();
  let debt=0;
 
  seven.forEach(r=>{
-   debt+=Math.max(0,r.target-r.hours);
+   debt+=Math.max(0,6-getTotalHours(r));
  });
 
  document.getElementById("debt").textContent=formatHours(debt);
@@ -404,7 +452,7 @@ function updateDebt(){
 
  if(debt<1){
    s.className="status status-good";
-   s.textContent="🟢 良好　睡眠負債は少ない状態です";
+   s.textContent="🟢 良好　睡眠不足は少ない状態です";
  }else if(debt<3){
    s.className="status status-warn";
    s.textContent="🟡 注意　睡眠不足が少し蓄積しています";
@@ -428,12 +476,19 @@ function updateHistory(){
 
  h.innerHTML=[...records]
  .sort((a,b)=>b.date.localeCompare(a.date))
- .map(r=>
-   `<div class="history">
+ .map(r=>{
+   let nap=r.nap||0;
+   let total=getTotalHours(r);
+
+   return `<div class="history">
    <strong>${r.date}</strong><br>
-   睡眠 ${formatHours(r.hours)} ／ 質 ${r.quality}点
-   </div>`
- ).join("");
+   夜間 ${formatHours(r.hours)}
+   ／ 昼寝 ${formatHours(nap)}
+   ／ 合計 ${formatHours(total)}
+   ／ 質 ${r.quality}点
+   ${r.nextWorkDate ? "<br>次勤務 "+r.nextWorkDate+(r.workTime ? "　"+r.workTime : "") : ""}
+   </div>`;
+ }).join("");
 }
 
 function updateChart(){
@@ -448,12 +503,13 @@ function updateChart(){
 
  c.innerHTML=seven.map(r=>{
 
-   let width=Math.min((r.hours/10)*100,100);
+   let total=getTotalHours(r);
+   let width=Math.min((total/10)*100,100);
 
    return `
    <div style="margin:12px 0">
    <div class="small">${r.date.slice(5)}　
-   ${formatHours(r.hours)} ／ 質 ${r.quality}点</div>
+   ${formatHours(total)} ／ 質 ${r.quality}点</div>
    <div class="bar-wrap">
    <div class="bar" style="width:${width}%"></div>
    </div>
